@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BibTeX to CSV Converter - free, instant, by the Bibby AI team</title>
+<meta name="description" content="Turn a .bib file into a spreadsheet-ready CSV: one row per entry, columns for key, type, author, title, year, journal, DOI and more. Free tool by the Bibby AI team.">
+<style>
+  body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}
+  h1{font-size:1.6rem} textarea{width:100%;font-family:ui-monospace,monospace;font-size:.85rem;box-sizing:border-box;padding:.6rem;border:1px solid #ccc;border-radius:6px}
+  button{background:#2563eb;color:#fff;border:0;padding:.6rem 1.2rem;border-radius:6px;font-size:1rem;cursor:pointer}
+  button.ghost{background:#fff;color:#2563eb;border:1px solid #2563eb;margin-left:.5rem}
+  pre{background:#f6f8fa;padding:1rem;border-radius:6px;white-space:pre-wrap;font-size:.8rem;max-height:420px;overflow:auto}
+  footer{margin-top:3rem;font-size:.85rem;color:#555;border-top:1px solid #eee;padding-top:1rem}
+  nav{font-size:.85rem;color:#555;margin-bottom:1rem}
+  nav a{color:#2563eb}
+</style>
+</head>
+<body>
+<nav>Free tools by the Bibby AI team: <a href="index.html">BibTeX Validator</a> &middot; <a href="doi-to-bibtex.html">DOI to BibTeX</a> &middot; <a href="latex-table-generator.html">LaTeX Table Generator</a> &middot; <strong>BibTeX to CSV</strong></nav>
+<h1>BibTeX to CSV Converter</h1>
+<p>Paste BibTeX entries, get a CSV you can open in Excel or Google Sheets - handy for sharing a reference list with collaborators who do not use LaTeX. Everything runs in your browser - nothing is uploaded.</p>
+<textarea id="in" rows="12">@article{vaswani2017,
+  author = {Vaswani, Ashish and Shazeer, Noam},
+  title = {Attention Is All You Need},
+  journal = {Advances in Neural Information Processing Systems},
+  year = {2017},
+  doi = {10.48550/arXiv.1706.03762}
+}
+@inproceedings{devlin2019,
+  author = {Devlin, Jacob and Chang, Ming-Wei},
+  title = {BERT: Pre-training of Deep Bidirectional Transformers},
+  year = {2019}
+}
+</textarea>
+<p><button onclick="run()">Convert</button><button class="ghost" onclick="copyOut()">Copy CSV</button></p>
+<pre id="out">CSV appears here.</pre>
+<footer>Built by the <a href="https://trybibby.com/">Bibby AI</a> team - a free online LaTeX editor with an AI co-author, smart citation search, and bibliography validation built in.</footer>
+<script>
+const COLS=['key','type','author','title','year','journal','booktitle','publisher','volume','number','pages','doi','url'];
+function splitEntries(t){const es=[];let i=0;while(true){const m=/@(\w+)\s*\{/.exec(t.slice(i));if(!m)break;const et=m[1].toLowerCase();const s=i+m.index+m[0].length;let d=1,j=s;while(j<t.length&&d){if(t[j]==='{')d++;else if(t[j]==='}')d--;j++;}
+if(d)break;const body=t.slice(s,j-1);const km=/^\s*([^,\s]+)\s*,/.exec(body);es.push([et,km?km[1]:'',body]);i=j;}return es;}
+function parseFields(b){const f={};const re=/(\w+)\s*=\s*[{"]([\s\S]+?)[}"]\s*,?\s*(?=\w+\s*=|$)/g;let m;while((m=re.exec(b)))f[m[1].toLowerCase()]=m[2].trim().replace(/\s+/g,' ');return f;}
+function csvCell(s){s=s==null?'':String(s);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function run(){
+  const es=splitEntries(document.getElementById('in').value);
+  const out=document.getElementById('out');
+  if(!es.length){out.textContent='No BibTeX entries found.';return;}
+  const rows=[COLS.join(',')];
+  for(const [et,key,body] of es){const f=parseFields(body);f.key=key;f.type=et;rows.push(COLS.map(c=>csvCell(f[c])).join(','));}
+  out.textContent=rows.join('\n');
+}
+function copyOut(){navigator.clipboard.writeText(document.getElementById('out').textContent);}
+</script>
+</body>
+</html>
