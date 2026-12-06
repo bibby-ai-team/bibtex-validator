@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOI to BibTeX Converter - free, instant, by the Bibby AI team</title>
+<meta name="description" content="Convert DOIs to BibTeX entries instantly. Paste one DOI or a whole list, get clean BibTeX you can drop into your .bib file. Free tool by the Bibby AI team.">
+<style>
+  body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}
+  h1{font-size:1.6rem} textarea{width:100%;font-family:ui-monospace,monospace;font-size:.85rem;box-sizing:border-box;padding:.6rem;border:1px solid #ccc;border-radius:6px}
+  button{background:#2563eb;color:#fff;border:0;padding:.6rem 1.2rem;border-radius:6px;font-size:1rem;cursor:pointer}
+  button.ghost{background:#fff;color:#2563eb;border:1px solid #2563eb;margin-left:.5rem}
+  pre{background:#f6f8fa;padding:1rem;border-radius:6px;white-space:pre-wrap;font-size:.85rem}
+  footer{margin-top:3rem;font-size:.85rem;color:#555;border-top:1px solid #eee;padding-top:1rem}
+  nav{font-size:.85rem;color:#555;margin-bottom:1rem}
+  nav a{color:#2563eb}
+</style>
+</head>
+<body>
+<nav>Free tools by the Bibby AI team: <a href="index.html">BibTeX Validator</a> &middot; <strong>DOI to BibTeX</strong> &middot; <a href="latex-table-generator.html">LaTeX Table Generator</a> &middot; <a href="bibtex-to-csv.html">BibTeX to CSV</a></nav>
+<h1>DOI to BibTeX Converter</h1>
+<p>Paste one DOI per line (a full <code>https://doi.org/...</code> link works too). Metadata comes from the official DOI registration agencies (Crossref and DataCite) - the same record the publisher deposited. Nothing is stored.</p>
+<textarea id="in" rows="6">10.1038/nature12373
+10.48550/arXiv.1706.03762</textarea>
+<p><button onclick="run()">Convert</button><button class="ghost" onclick="copyOut()">Copy BibTeX</button></p>
+<pre id="out">BibTeX appears here.</pre>
+<footer>Built by the <a href="https://trybibby.com/">Bibby AI</a> team - a free online LaTeX editor with an AI co-author, smart citation search, and bibliography validation built in.</footer>
+<script>
+function extractDoi(s){s=s.trim();const m=s.match(/10\.\d{4,9}\/[^\s"<>]+/i);return m?m[0].replace(/[.,;\)\]]+$/,''):null;}
+async function fetchBib(doi){
+  try{const r=await fetch('https://api.crossref.org/works/'+encodeURIComponent(doi)+'/transform/application/x-bibtex');if(r.ok)return (await r.text()).trim();}catch(e){}
+  try{const r=await fetch('https://doi.org/'+doi,{headers:{'Accept':'application/x-bibtex'}});if(r.ok){const t=await r.text();if(t.includes('@'))return t.trim();}}catch(e){}
+  return null;}
+async function run(){
+  const lines=document.getElementById('in').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  const out=document.getElementById('out');
+  if(!lines.length){out.textContent='Paste at least one DOI above.';return;}
+  out.textContent='Looking up '+lines.length+' DOI(s)...';
+  const good=[],bad=[];
+  for(const l of lines){
+    const d=extractDoi(l);
+    if(!d){bad.push(l+' (not a DOI)');continue;}
+    const b=await fetchBib(d);
+    if(b)good.push(b);else bad.push(d+' (not found)');
+  }
+  let txt=good.join('\n\n');
+  if(bad.length)txt+=(txt?'\n\n':'')+'-- not resolved: --\n'+bad.join('\n');
+  out.textContent=txt||'Nothing resolved. Check the DOIs and try again.';
+}
+function copyOut(){navigator.clipboard.writeText(document.getElementById('out').textContent);}
+</script>
+</body>
+</html>
