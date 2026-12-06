@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LaTeX Table Generator - free, instant, by the Bibby AI team</title>
+<meta name="description" content="Build a LaTeX table visually: set rows and columns, fill in the cells, copy clean tabular code. Free tool by the Bibby AI team.">
+<style>
+  body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}
+  h1{font-size:1.6rem} textarea{width:100%;font-family:ui-monospace,monospace;font-size:.85rem;box-sizing:border-box;padding:.6rem;border:1px solid #ccc;border-radius:6px}
+  button{background:#2563eb;color:#fff;border:0;padding:.6rem 1.2rem;border-radius:6px;font-size:1rem;cursor:pointer}
+  button.ghost{background:#fff;color:#2563eb;border:1px solid #2563eb;margin-left:.5rem}
+  pre{background:#f6f8fa;padding:1rem;border-radius:6px;white-space:pre-wrap;font-size:.85rem}
+  footer{margin-top:3rem;font-size:.85rem;color:#555;border-top:1px solid #eee;padding-top:1rem}
+  nav{font-size:.85rem;color:#555;margin-bottom:1rem}
+  nav a{color:#2563eb}
+  table{border-collapse:collapse;margin:1rem 0}
+  td{border:1px solid #ccc;padding:0}
+  td input{border:0;padding:.35rem .5rem;font-size:.85rem;min-width:90px}
+  label{font-size:.9rem;margin-right:1rem}
+</style>
+</head>
+<body>
+<nav>Free tools by the Bibby AI team: <a href="index.html">BibTeX Validator</a> &middot; <a href="doi-to-bibtex.html">DOI to BibTeX</a> &middot; <strong>LaTeX Table Generator</strong> &middot; <a href="bibtex-to-csv.html">BibTeX to CSV</a></nav>
+<h1>LaTeX Table Generator</h1>
+<p>Fill in the grid, get clean <code>tabular</code> code with correct column alignment and escaped special characters. Everything runs in your browser.</p>
+<p>
+<label>Rows <input type="number" id="rows" value="3" min="1" max="30" style="width:4rem"></label>
+<label>Columns <input type="number" id="cols" value="3" min="1" max="12" style="width:4rem"></label>
+<label>Alignment <input type="text" id="align" value="l c r" style="width:8rem" title="one letter per column: l c r"></label>
+<label><input type="checkbox" id="booktabs"> booktabs style</label>
+<button onclick="build()">Rebuild grid</button>
+</p>
+<div id="grid"></div>
+<p><button onclick="gen()">Generate LaTeX</button><button class="ghost" onclick="copyOut()">Copy code</button></p>
+<pre id="out">LaTeX appears here.</pre>
+<footer>Built by the <a href="https://trybibby.com/">Bibby AI</a> team - a free online LaTeX editor with an AI co-author, smart citation search, and bibliography validation built in.</footer>
+<script>
+function esc(s){return s.replace(/([&%$#_{}])/g,'\\$1').replace(/~/g,'\\textasciitilde{}').replace(/\^/g,'\\textasciicircum{}');}
+function build(){
+  const r=+document.getElementById('rows').value,c=+document.getElementById('cols').value;
+  const old={};document.querySelectorAll('#grid input').forEach(i=>old[i.dataset.r+'_'+i.dataset.c]=i.value);
+  let h='<table>';for(let i=0;i<r;i++){h+='<tr>';for(let j=0;j<c;j++){h+='<td><input data-r="'+i+'" data-c="'+j+'" value="'+(old[i+'_'+j]||'')+'"></td>';}h+='</tr>';}
+  document.getElementById('grid').innerHTML=h+'</table>';
+}
+function gen(){
+  const al=document.getElementById('align').value.trim().split(/\s+/);
+  const r=+document.getElementById('rows').value,c=+document.getElementById('cols').value;
+  const bt=document.getElementById('booktabs').checked;
+  const cols=[];for(let j=0;j<c;j++)cols.push(al[j]||'l');
+  const lines=['\\begin{tabular}{'+cols.join('')+'}'];
+  if(bt)lines.push('\\toprule');else lines.push('\\hline');
+  for(let i=0;i<r;i++){
+    const cells=[];for(let j=0;j<c;j++){const el=document.querySelector('#grid input[data-r="'+i+'"][data-c="'+j+'"]');cells.push(esc(el?el.value:''));}
+    lines.push(cells.join(' & ')+' \\\\');
+    if(i===0&&bt)lines.push('\\midrule');else if(!bt)lines.push('\\hline');
+  }
+  if(bt)lines.push('\\bottomrule');
+  lines.push('\\end{tabular}');
+  document.getElementById('out').textContent=lines.join('\n');
+}
+function copyOut(){navigator.clipboard.writeText(document.getElementById('out').textContent);}
+build();
+</script>
+</body>
+</html>
